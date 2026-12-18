@@ -1,66 +1,950 @@
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-
 <!DOCTYPE html>
 <html lang="fr">
     <head>
         <meta charset="UTF-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0">
         <title>Générer un nombre de questions</title>
         <style>
-            body {
-            background-color: #a2beb2; /* vert clair */
+            /* ---------- Variables ---------- */
+            :root {
+                --bg: #a2beb2;
+                --card: #ffffff;
+                --text: #1f2d27;
+                --muted: #5b6b63;
+                --accent: #2f7a5b;
+                --accent-dark: #25624a;
+                --border: #d5e0da;
+                --radius: 12px;
+                --shadow: 0 6px 20px rgba(31, 45, 39, 0.12);
             }
+
+            /* ---------- Base ---------- */
+            * { box-sizing: border-box; }
+
+            body {
+                margin: 0;
+                padding: 24px 16px;
+                background: var(--bg);
+                color: var(--text);
+                font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+                line-height: 1.5;
+            }
+
+            /* ---------- Mise en page ---------- */
+            .page {
+                max-width: 760px;
+                margin: 0 auto;
+                display: flex;
+                flex-direction: column;
+                gap: 20px;
+            }
+
+            .entete {
+                display: flex;
+                align-items: center;
+                justify-content: space-between;
+                gap: 16px;
+            }
+
+            .entete h1 { margin: 0; font-size: 1.6rem; }
+            .entete p { margin: 4px 0 0; color: var(--muted); }
+
             .mon-image {
-                position: absolute;   /* retire l'élément du flux normal */
-                top: 10px;           /* distance du haut de la fenêtre */
-                right: 10px;        /* distance de la droite de la fenêtre */
-                width: 150px;        /* taille en pixels */
-                height: 150px;       /* taille en pixels */
-                /* optionnel : pour garder le format original */
+                width: 96px;
+                height: 96px;
                 object-fit: cover;
+                border-radius: var(--radius);
+                box-shadow: var(--shadow);
+                flex-shrink: 0;
+            }
+
+            .carte {
+                background: var(--card);
+                border-radius: var(--radius);
+                box-shadow: var(--shadow);
+                padding: 20px;
+            }
+
+            .carte h2 { margin: 0 0 14px; font-size: 1.15rem; }
+
+            /* ---------- Formulaires ---------- */
+            .barre {
+                display: flex;
+                flex-wrap: wrap;
+                align-items: center;
+                gap: 12px;
+            }
+
+            .ligne {
+                position: relative;
+                display: grid;
+                grid-template-columns: 2fr 1fr 1fr;
+                gap: 12px;
+                padding: 12px 40px 12px 0;
+                border-bottom: 1px solid var(--border);
+            }
+
+            .ligne:last-child { border-bottom: none; }
+
+            .supprimer {
+                position: absolute;
+                bottom: 18px;
+                right: 0;
+                width: 28px;
+                height: 28px;
+                padding: 0 0 2px;
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                border-radius: 50%;
+                background: #e53935;
+                font-size: 1.2rem;
+                line-height: 1;
+                box-shadow: 0 2px 6px rgba(229, 57, 53, 0.4);
+                transition: background 0.15s, transform 0.15s;
+            }
+
+            .supprimer:hover { background: #b71c1c; transform: scale(1.12) rotate(90deg); }
+            .supprimer:active { transform: scale(0.95); }
+
+            .champ { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+            .champ span { font-size: 0.8rem; color: var(--muted); }
+
+            input,
+            select {
+                width: 100%;
+                font: inherit;
+                padding: 9px 11px;
+                border: 1px solid var(--border);
+                border-radius: 8px;
+                background: #fff;
+                transition: border-color 0.15s, box-shadow 0.15s;
+            }
+
+            #nbQuestions { width: 90px; }
+
+            /* ---------- Choix de l'appareil ---------- */
+            .zone-nom { position: relative; }
+
+            .zone-nom select {
+                color: transparent;
+                cursor: pointer;
+            }
+
+            .zone-nom select option { color: var(--text); }
+
+            .nom-affiche {
+                position: absolute;
+                inset: 0 30px 0 12px;
+                display: flex;
+                align-items: center;
+                white-space: nowrap;
+                overflow: hidden;
+                pointer-events: none;
+            }
+
+            .nom-affiche.placeholder { color: var(--muted); }
+
+            .nom-affiche.tombe {
+                overflow: visible;
+                z-index: 800;
+            }
+
+            .appareil-chute {
+                position: fixed;
+                top: 0;
+                z-index: 950;
+                font-size: 3rem;
+                line-height: 1;
+                pointer-events: none;
+                transform: translate(-50%, -50%);
+            }
+
+            input:focus,
+            select:focus {
+                outline: none;
+                border-color: var(--accent);
+                box-shadow: 0 0 0 3px rgba(47, 122, 91, 0.2);
+            }
+
+            input.invalide,
+            input.invalide:focus {
+                border-color: #d32f2f;
+                background: #fdecea;
+                box-shadow: 0 0 0 3px rgba(211, 47, 47, 0.2);
+            }
+
+            button {
+                font: inherit;
+                font-weight: 600;
+                color: #fff;
+                background: var(--accent);
+                border: none;
+                border-radius: 8px;
+                padding: 10px 20px;
+                cursor: pointer;
+                transition: background 0.15s, transform 0.05s;
+            }
+
+            button:hover { background: var(--accent-dark); }
+            button:active { transform: translateY(1px); }
+
+            .actions { margin-top: 16px; }
+
+            /* ---------- Résultat ---------- */
+            #resultat {
+                margin: 16px 0 0;
+                padding: 14px 16px;
+                border-left: 4px solid var(--accent);
+                background: #eef6f1;
+                border-radius: 8px;
+            }
+
+            #resultat:empty { display: none; }
+
+            /* ---------- Bouton « Clique ici » ---------- */
+            .bouton-video {
+                position: fixed;
+                top: 50%;
+                right: 28px;
+                z-index: 700;
+                transform: translateY(-50%);
+                padding: 14px 24px;
+                border-radius: 999px;
+                background: #e53935;
+                box-shadow: 0 6px 18px rgba(229, 57, 53, 0.5);
+                font-size: 1.05rem;
+                animation: bouton-appuye 3s infinite;
+            }
+
+            .bouton-video:hover { background: #b71c1c; }
+
+            /* La souris arrive, clique sur le bouton, puis repart */
+            .souris {
+                position: absolute;
+                left: 30%;
+                top: 45%;
+                font-size: 2rem;
+                line-height: 1;
+                pointer-events: none;
+                filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.4));
+                animation: souris-clic 3s infinite;
+            }
+
+            @keyframes souris-clic {
+                0%   { transform: translate(90px, 80px) scale(1); opacity: 0; }
+                20%  { transform: translate(0, 0) scale(1); opacity: 1; }
+                35%  { transform: translate(0, 0) scale(0.8); opacity: 1; }
+                45%  { transform: translate(0, 0) scale(1); opacity: 1; }
+                70%  { transform: translate(60px, 60px) scale(1); opacity: 0; }
+                100% { transform: translate(90px, 80px) scale(1); opacity: 0; }
+            }
+
+            @keyframes bouton-appuye {
+                0%, 30%, 50%, 100% { transform: translateY(-50%) scale(1); }
+                38%                { transform: translateY(-50%) scale(0.93); }
+            }
+
+            #video-modal {
+                position: fixed;
+                inset: 0;
+                z-index: 1200;
+                display: none;
+                align-items: center;
+                justify-content: center;
+                background: rgba(0, 0, 0, 0.88);
+            }
+
+            #video-modal.actif { display: flex; }
+
+            #video-modal iframe,
+            #video-modal video {
+                width: min(92vw, 160vh * 0.9);
+                aspect-ratio: 16 / 9;
+                height: auto;
+                border: 0;
+                border-radius: var(--radius);
+            }
+
+            #video-modal .lien-video {
+                padding: 16px 28px;
+                border-radius: 999px;
+                background: #e53935;
+                color: #fff;
+                font-size: 1.3rem;
+                font-weight: 600;
+                text-decoration: none;
+            }
+
+            #video-modal:fullscreen iframe,
+            #video-modal:fullscreen video {
+                width: 100vw;
+                height: 100vh;
+                aspect-ratio: auto;
+                border-radius: 0;
+            }
+
+            #video-modal .fermer-video {
+                position: absolute;
+                top: 16px;
+                right: 16px;
+                width: 40px;
+                height: 40px;
+                padding: 0;
+                border-radius: 50%;
+                background: #e53935;
+                font-size: 1.5rem;
+                line-height: 1;
+            }
+
+            @media (prefers-reduced-motion: reduce) {
+                .bouton-video, .souris { animation: none; }
+                .souris { display: none; }
+            }
+
+            /* ---------- Abonnement et paiement ---------- */
+            .volume-etiquette {
+                position: fixed;
+                left: 16px;
+                bottom: 230px;
+                z-index: 1400;
+                max-width: 260px;
+                padding: 6px 10px;
+                background: var(--card);
+                border-radius: var(--radius);
+                box-shadow: var(--shadow);
+                font-size: 0.8rem;
+                font-weight: 600;
+            }
+
+            #arc-volume {
+                position: fixed;
+                left: 16px;
+                bottom: 16px;
+                z-index: 1400;
+                touch-action: none;
+                cursor: grab;
+            }
+
+            .cible {
+                position: fixed;
+                right: 16px;
+                bottom: 16px;
+                z-index: 1400;
+                width: 130px;
+                height: 130px;
+                border-radius: 50%;
+                background: radial-gradient(circle,
+                    #d32f2f 0 12%, #fff 12% 28%, #d32f2f 28% 44%, #fff 44% 60%,
+                    #1f2d27 60% 76%, #fff 76% 100%);
+                border: 2px solid #1f2d27;
+                box-shadow: var(--shadow);
+            }
+
+            .fleche {
+                position: absolute;
+                width: 10px;
+                height: 10px;
+                border-radius: 50%;
+                background: #6d4c41;
+                border: 2px solid #222;
+                transform: translate(-50%, -50%);
+                pointer-events: none;
+            }
+
+            /* L'arc, la cible et le volume ne s'affichent que sur la page d'accueil */
+            body:has(.actif, .btn-abonnement.plein-ecran) #arc-volume,
+            body:has(.actif, .btn-abonnement.plein-ecran) #vol-vol,
+            body:has(.actif, .btn-abonnement.plein-ecran) #cible-volume,
+            body:has(.actif, .btn-abonnement.plein-ecran) #volume-etiquette { display: none; }
+
+            #vol-vol {
+                position: fixed;
+                inset: 0;
+                z-index: 1450;
+                pointer-events: none;
+            }
+
+            .actions { display: flex; flex-wrap: wrap; gap: 12px; }
+
+            .btn-abonnement {
+                background: #f9a825;
+                color: #1f2d27;
+            }
+
+            .btn-abonnement:hover { background: #f57f17; }
+
+            .btn-abonnement .etoile { display: inline-block; margin-left: 6px; }
+
+            .btn-abonnement.plein-ecran {
+                position: fixed;
+                inset: 0;
+                z-index: 1300;
+                width: 100vw;
+                height: 100vh;
+                margin: 0;
+                border-radius: 0;
+                font-size: clamp(2rem, 8vw, 6rem);
+                animation: abo-pulse 0.8s ease-in-out infinite alternate;
+            }
+
+            .btn-abonnement.plein-ecran .etoile { font-size: 1.2em; }
+
+            @keyframes abo-pulse {
+                from { background: #f9a825; }
+                to { background: #ffd54f; }
+            }
+
+            .abo-croix {
+                display: none;
+                position: absolute;
+                top: 16px;
+                right: 16px;
+                width: 56px;
+                height: 56px;
+                line-height: 52px;
+                border-radius: 50%;
+                background: #d32f2f;
+                color: #fff;
+                font-size: 2.2rem;
+                text-align: center;
+                cursor: pointer;
+                transition: top 0.25s ease, left 0.25s ease, right 0.25s ease;
+            }
+
+            .btn-abonnement.plein-ecran .abo-croix { display: block; }
+
+            #paiement-modal {
+                position: fixed;
+                inset: 0;
+                z-index: 1100;
+                display: none;
+                align-items: center;
+                justify-content: center;
+                padding: 16px;
+                background: rgba(0, 0, 0, 0.6);
+                overflow-y: auto;
+            }
+
+            #paiement-modal.actif { display: flex; }
+
+            .paiement {
+                position: relative;
+                width: min(100%, 560px);
+                max-height: calc(100vh - 32px);
+                overflow-y: auto;
+                background: var(--card);
+                border-radius: var(--radius);
+                box-shadow: var(--shadow);
+                padding: 24px;
+            }
+
+            .paiement h2 { margin: 0 0 4px; }
+            .paiement h3 { margin: 18px 0 8px; font-size: 0.95rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.05em; }
+
+            .paiement .fermer {
+                position: absolute;
+                top: 12px;
+                right: 12px;
+                width: 32px;
+                height: 32px;
+                padding: 0 0 2px;
+                border-radius: 50%;
+                background: #e53935;
+                font-size: 1.3rem;
+                line-height: 1;
+            }
+
+            .offre {
+                display: flex;
+                justify-content: space-between;
+                align-items: center;
+                margin-top: 14px;
+                padding: 12px 14px;
+                border-radius: 8px;
+                background: #eef6f1;
+                border-left: 4px solid var(--accent);
+            }
+
+            .offre strong { font-size: 1.2rem; }
+
+            .grille-paiement {
+                display: grid;
+                grid-template-columns: 1fr 1fr;
+                gap: 12px;
+            }
+
+            .grille-paiement .large { grid-column: 1 / -1; }
+
+            .paiement input[type="checkbox"] { width: auto; margin-right: 8px; }
+            .paiement .cgv { display: flex; align-items: flex-start; font-size: 0.9rem; margin-top: 14px; }
+
+            .paiement .erreur {
+                min-height: 1.2em;
+                margin: 10px 0 0;
+                color: #c62828;
+                font-size: 0.9rem;
+            }
+
+            .btn-payer { width: 100%; margin-top: 8px; }
+
+            .paiement .securite {
+                margin: 10px 0 0;
+                text-align: center;
+                font-size: 0.8rem;
+                color: var(--muted);
+            }
+
+            .paiement .confirmation {
+                display: none;
+                padding: 30px 10px;
+                text-align: center;
+            }
+
+            .paiement.valide form { display: none; }
+            .paiement.valide .confirmation { display: block; }
+
+            @media (max-width: 480px) {
+                .grille-paiement { grid-template-columns: 1fr; }
+            }
+
+            /* ---------- Alerte surconsommation ---------- */
+            #explosion {
+                position: fixed;
+                inset: 0;
+                z-index: 900;
+                pointer-events: none;
+            }
+
+            .boom {
+                position: fixed;
+                z-index: 901;
+                font-size: 6rem;
+                transform: translate(-50%, -50%) scale(0);
+                pointer-events: none;
+                animation: boom 1.4s ease-out forwards;
+            }
+
+            @keyframes boom {
+                0%   { transform: translate(-50%, -50%) scale(0) rotate(0); opacity: 1; }
+                40%  { transform: translate(-50%, -50%) scale(2.6) rotate(15deg); opacity: 1; }
+                100% { transform: translate(-50%, -50%) scale(4.5) rotate(-10deg); opacity: 0; }
+            }
+
+            .page.tremble { animation: tremble 0.08s infinite; }
+
+            @keyframes tremble {
+                0%   { transform: translate(6px, 4px) rotate(0.4deg); }
+                25%  { transform: translate(-7px, -3px) rotate(-0.5deg); }
+                50%  { transform: translate(5px, -6px) rotate(0.3deg); }
+                75%  { transform: translate(-4px, 7px) rotate(-0.4deg); }
+                100% { transform: translate(6px, 4px) rotate(0.4deg); }
+            }
+
+            #alarme {
+                position: fixed;
+                inset: 0;
+                z-index: 1000;
+                display: none;
+                flex-direction: column;
+                align-items: center;
+                justify-content: center;
+                gap: 24px;
+                background: #e00000;
+                color: #000;
+                text-align: center;
+                animation: clignote 0.5s infinite alternate, tremble 0.08s infinite;
+            }
+
+            #alarme.actif { display: flex; }
+
+            #alarme .sirene { font-size: 5rem; animation: pulse 0.5s infinite alternate; }
+
+            #alarme h2 {
+                margin: 0;
+                font-size: clamp(2rem, 11vw, 7rem);
+                letter-spacing: 0.08em;
+                text-transform: uppercase;
+            }
+
+            #alarme button { background: #000; color: #fff; }
+            #alarme button:hover { background: #333; }
+
+            @keyframes clignote {
+                from { background: #e00000; }
+                to   { background: #ff3b30; }
+            }
+
+            @keyframes pulse {
+                from { transform: scale(1); }
+                to   { transform: scale(1.35); }
+            }
+
+            @media (prefers-reduced-motion: reduce) {
+                .page.tremble, #alarme, #alarme .sirene { animation: none; }
+            }
+
+            /* ---------- Responsive ---------- */
+            @media (max-width: 600px) {
+                .entete h1 { font-size: 1.3rem; }
+                .mon-image { width: 64px; height: 64px; }
+                .ligne { grid-template-columns: 1fr 1fr; }
+                .ligne .champ:first-child { grid-column: 1 / -1; }
             }
         </style>
     </head>
     <body>
-        combien consomme ma maison
-        <br>
-        <br>
-        <h2>nombres appareils</h2>
+        <main class="page">
+            <header class="entete">
+                <div>
+                    <h1>Combien consomme ma maison ?</h1>
+                    <p>Estimez votre consommation électrique et son coût.</p>
+                </div>
+                <a href="https://www.mint-energie.com/" target="_blank" rel="noopener noreferrer"><img src="https://www.mapetiteenergie.com/wp-content/uploads/2020/06/mint-energie-fournisseur.png" alt="Logo Mint Énergie" class="mon-image"/></a>
+            </header>
 
-        <form>
-        <label for="nbQuestions">Nombre d'appareils :</label>
-        <input type="number" id="nbQuestions" min="1" max="20" value="5">
-        <button type="button" onclick="genererappareil()">Générer</button>
-        </form>
+            <section class="carte">
+                <h2>Nombre d'appareils</h2>
+                <form class="barre" onsubmit="return false">
+                    <label for="nbQuestions">Nombre d'appareils :</label>
+                    <input type="number" id="nbQuestions" min="1" value="5">
+                    <button type="button" onclick="genererappareil()">Générer</button>
+                </form>
+            </section>
 
-        <div id="container"></div>
-        <button type="button" onclick="calculer()">Calculer</button>
-        <p id="resultat"></p>
+            <section class="carte">
+                <h2>Mes appareils</h2>
+                <div id="container"></div>
+                <div class="actions">
+                    <button type="button" onclick="calculer()">Calculer</button>
+                    <button type="button" class="btn-abonnement" onclick="ouvrirPaiement()">Abonnez-vous <span class="etoile" aria-hidden="true">⭐</span><span class="abo-croix" role="button" aria-label="Quitter le plein écran" onclick="quitterAbo(event)">×</span></button>
+                </div>
+                <p id="resultat"></p>
+            </section>
+        </main>
+        <div id="paiement-modal" role="dialog" aria-modal="true" aria-labelledby="paiement-titre">
+            <div class="paiement" id="paiement">
+                <button type="button" class="fermer" aria-label="Fermer" onclick="fermerPaiement()">×</button>
+                <h2 id="paiement-titre">Abonnement</h2>
+                <p class="securite" style="text-align:left">Page de démonstration : aucune donnée n'est envoyée ni enregistrée.</p>
+                <div class="offre"><span>Abonnement mensuel (sans engagement)</span><strong>9,99 € / mois</strong></div>
+
+                <form id="form-paiement" novalidate autocomplete="on">
+                    <h3>Vos informations</h3>
+                    <div class="grille-paiement">
+                        <label class="champ"><span>Nom complet</span><input type="text" name="nom" autocomplete="name" required></label>
+                        <label class="champ"><span>Adresse e-mail</span><input type="email" name="email" autocomplete="email" required></label>
+                    </div>
+
+                    <h3>Carte bancaire</h3>
+                    <div class="grille-paiement">
+                        <label class="champ large"><span>Nom du titulaire de la carte</span><input type="text" name="titulaire" autocomplete="cc-name" required></label>
+                        <label class="champ large"><span>Numéro de carte</span><input type="text" name="carte" inputmode="numeric" autocomplete="cc-number" placeholder="1234 5678 9012 3456" maxlength="23" required></label>
+                        <label class="champ"><span>Date d'expiration</span><input type="text" name="expiration" inputmode="numeric" autocomplete="cc-exp" placeholder="MM/AA" maxlength="5" required></label>
+                        <label class="champ"><span>Cryptogramme (CVC)</span><input type="text" name="cvc" inputmode="numeric" autocomplete="cc-csc" placeholder="123" maxlength="4" required></label>
+                    </div>
+
+                    <h3>Adresse de facturation</h3>
+                    <div class="grille-paiement">
+                        <label class="champ large"><span>Adresse</span><input type="text" name="adresse" autocomplete="street-address" required></label>
+                        <label class="champ"><span>Code postal</span><input type="text" name="cp" inputmode="numeric" autocomplete="postal-code" maxlength="10" required></label>
+                        <label class="champ"><span>Ville</span><input type="text" name="ville" autocomplete="address-level2" required></label>
+                        <label class="champ large"><span>Pays</span>
+                            <select name="pays" autocomplete="country-name">
+                                <option>France</option>
+                                <option>Belgique</option>
+                                <option>Suisse</option>
+                                <option>Luxembourg</option>
+                                <option>Canada</option>
+                                <option>Autre</option>
+                            </select>
+                        </label>
+                    </div>
+
+                    <label class="cgv"><input type="checkbox" name="cgv" required><span>J'accepte les conditions générales de vente et l'abonnement mensuel renouvelé automatiquement jusqu'à résiliation.</span></label>
+                    <p class="erreur" id="erreur-paiement" role="alert"></p>
+                    <button type="submit" class="btn-payer">Payer 9,99 €</button>
+                    <p class="securite">🔒 Paiement sécurisé – vos données bancaires sont chiffrées</p>
+                </form>
+
+                <div class="confirmation">
+                    <h2>✅ Paiement validé</h2>
+                    <p>Merci pour votre abonnement ! (simulation, aucun paiement réel n'a été effectué)</p>
+                    <button type="button" onclick="fermerPaiement()">Fermer</button>
+                </div>
+            </div>
+        </div>
+        <button type="button" class="bouton-video" onclick="ouvrirVideo()">Clique ici<svg class="souris" aria-hidden="true" viewBox="0 0 24 24" width="30" height="30"><path d="M3 2l7.5 19 2.6-7.9L21 10.5z" fill="#fff" stroke="#000" stroke-width="1.6" stroke-linejoin="round"/></svg></button>
+        <div id="video-modal" role="dialog" aria-label="Vidéo">
+            <button type="button" class="fermer-video" aria-label="Fermer la vidéo" onclick="fermerVideo()">×</button>
+            <div id="video-cadre"></div>
+        </div>
+        <canvas id="explosion"></canvas>
+
+        <div class="volume-etiquette" id="volume-etiquette">🏹 Volume : 1000 % — tirez la corde vers l'arrière puis relâchez pour viser la cible</div>
+        <canvas id="arc-volume" width="200" height="200" aria-label="Arc : tirez la corde vers la gauche puis relâchez"></canvas>
+        <canvas id="vol-vol"></canvas>
+        <div class="cible" id="cible-volume" aria-label="Cible : plus la flèche est près du centre, plus le son est faible">
+            <span class="fleche" id="fleche-volume" hidden></span>
+        </div>
+        <div id="alarme" role="alertdialog" aria-label="Alerte surconsommation">
+            <div class="sirene">🚨</div>
+            <h2>Surconsommateur</h2>
+            <div class="sirene">🚨</div>
+            <button type="button" onclick="fermerAlarme()">Fermer l'alarme</button>
+        </div>
         <script>
-            console.log("coucou");
-        function genererappareil() {
-        const nb = parseInt(document.getElementById('nbQuestions').value, 10);
-        const container = document.getElementById('container');
-        container.innerHTML = '';
+        const LIBELLE_VIDE = '-- Choisir un appareil --';
+        const APPAREILS = [
+            { nom: 'Aspirateur', emoji: '🧹' },
+            { nom: 'Grille-pain', emoji: '🍞' },
+            { nom: 'Réfrigérateur', emoji: '🧊' },
+            { nom: 'Congélateur', emoji: '❄️' },
+            { nom: 'Lave-linge', emoji: '🧺' },
+            { nom: 'Sèche-linge', emoji: '👕' },
+            { nom: 'Lave-vaisselle', emoji: '🍽️' },
+            { nom: 'Four', emoji: '🔥' },
+            { nom: 'Micro-ondes', emoji: '🍲' },
+            { nom: 'Plaque de cuisson', emoji: '🍳' },
+            { nom: 'Bouilloire', emoji: '🫖' },
+            { nom: 'Cafetière', emoji: '☕' },
+            { nom: 'Télévision', emoji: '📺' },
+            { nom: 'Ordinateur', emoji: '💻' },
+            { nom: 'Console de jeux', emoji: '🎮' },
+            { nom: 'Sèche-cheveux', emoji: '💇' },
+            { nom: 'Fer à repasser', emoji: '👔' },
+            { nom: 'Climatiseur', emoji: '🌬️' },
+            { nom: 'Radiateur électrique', emoji: '♨️' },
+            { nom: 'Ampoule', emoji: '💡' },
+            { nom: 'Mixeur', emoji: '🥤' },
+            { nom: 'Robot de cuisine', emoji: '🥣' },
+            { nom: 'Friteuse à air', emoji: '🍟' },
+            { nom: 'Machine à pain', emoji: '🥖' },
+            { nom: 'Chauffe-eau', emoji: '🚿' },
+            { nom: 'Pompe à chaleur', emoji: '🌡️' },
+            { nom: 'Ventilateur', emoji: '🌀' },
+            { nom: 'Imprimante', emoji: '🖨️' },
+            { nom: 'Box internet', emoji: '📶' },
+            { nom: 'Chargeur de téléphone', emoji: '🔌' },
+            { nom: 'Perceuse', emoji: '🛠️' },
+            { nom: 'Volets roulants', emoji: '🪟' },
+            { nom: 'Tondeuse électrique', emoji: '🌱' },
+            { nom: 'Pompe de piscine', emoji: '🏊' }
+        ];
+        const optionsAppareils = `<option value="">${LIBELLE_VIDE}</option>` +
+            APPAREILS.map((a) => `<option value="${a.nom}">${a.emoji} ${a.nom}</option>`).join('');
 
-        for (let i = 1; i <= nb; i++) {
-            const q = document.createElement('div');
-            //q.innerHTML = `<strong>appareil ${i} :</strong> <input type="text" name="q${i}"> Watts : <input type="number" name="w${i}" min="0"> Durée par jour (heures) : <input type="number" name="h${i}" min="0" max="24" step="0.1">`;
-            content = '<select id="mon-select" name="q${i}">';
-            content += '<option value="">-- Veuillez choisir ou saisir --</option>';
-            content += '<option value="chien">Chien</option>';
-            content += '<option value="chat">Chat</option>';
-            content += '</select>';
-            content += ' Watts : <input type="number" name="w${i}" min="0"> Durée par jour (heures) : <input type="number" name="h${i}" min="0" max="24" step="0.1">';
-            q.innerHTML = content;
-            container.appendChild(q);
+        // L'appareil tombe du haut de l'écran, fait tomber l'ancien nom et le remplace
+        document.getElementById('container').addEventListener('change', (e) => {
+            if (e.target.tagName === 'SELECT' && e.target.name.startsWith('q')) {
+                animerAppareil(e.target);
+            }
+        });
+
+        function afficherNom(affichage, choix) {
+            affichage.textContent = choix ? `${choix.emoji} ${choix.nom}` : LIBELLE_VIDE;
+            affichage.classList.toggle('placeholder', !choix);
         }
-        }function calculer() {
-        const lignes = document.getElementById('container').children;
+
+        function obtenirAudio() {
+            const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+            if (!AudioContextClass) return null;
+            audioCtx = audioCtx || new AudioContextClass();
+            audioCtx.resume();
+            return audioCtx;
+        }
+
+        // Petit souffle de vent pendant la chute
+        function sonVent(duree) {
+            const ctx = obtenirAudio();
+            if (!ctx) return;
+            const buffer = ctx.createBuffer(1, Math.ceil(ctx.sampleRate * duree), ctx.sampleRate);
+            const data = buffer.getChannelData(0);
+            for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
+            const source = ctx.createBufferSource();
+            source.buffer = buffer;
+            const filtre = ctx.createBiquadFilter();
+            filtre.type = 'bandpass';
+            filtre.Q.value = 0.8;
+            filtre.frequency.setValueAtTime(400, ctx.currentTime);
+            filtre.frequency.exponentialRampToValueAtTime(1800, ctx.currentTime + duree);
+            const gain = ctx.createGain();
+            gain.gain.setValueAtTime(0.001, ctx.currentTime);
+            gain.gain.linearRampToValueAtTime(0.25, ctx.currentTime + duree * 0.9);
+            gain.gain.linearRampToValueAtTime(0.001, ctx.currentTime + duree);
+            source.connect(filtre).connect(gain).connect(ctx.destination);
+            source.start();
+        }
+
+        // Petit « pop » quand le nouveau nom remplace l'ancien
+        function sonRemplacement() {
+            const ctx = obtenirAudio();
+            if (!ctx) return;
+            const t = ctx.currentTime;
+            const osc = ctx.createOscillator();
+            const gain = ctx.createGain();
+            osc.type = 'triangle';
+            osc.frequency.setValueAtTime(520, t);
+            osc.frequency.exponentialRampToValueAtTime(880, t + 0.08);
+            gain.gain.setValueAtTime(0.35, t);
+            gain.gain.exponentialRampToValueAtTime(0.001, t + 0.25);
+            osc.connect(gain).connect(ctx.destination);
+            osc.start(t);
+            osc.stop(t + 0.3);
+        }
+
+        function animerAppareil(select) {
+            const zone = select.parentElement;
+            const affichage = zone.querySelector('.nom-affiche');
+            const choix = APPAREILS.find((a) => a.nom === select.value);
+            if (!choix) {
+                afficherNom(affichage, null);
+                return;
+            }
+
+            const rect = zone.getBoundingClientRect();
+            const cibleY = rect.top + rect.height / 2;
+            const appareil = document.createElement('div');
+            appareil.className = 'appareil-chute';
+            appareil.textContent = choix.emoji;
+            appareil.style.left = rect.left + rect.width / 2 + 'px';
+            appareil.style.top = cibleY + 'px';
+            document.body.appendChild(appareil);
+
+            sonVent(0.65);
+            const chute = appareil.animate([
+                { transform: `translate(-50%, calc(-50% - ${cibleY + 100}px)) rotate(-30deg)` },
+                { transform: 'translate(-50%, -50%) rotate(0deg)' }
+            ], { duration: 650, easing: 'cubic-bezier(0.55, 0, 1, 0.45)', fill: 'forwards' });
+
+            chute.onfinish = () => {
+                appareil.remove();
+
+                // L'ancien nom est éjecté vers le bas
+                if (!affichage.classList.contains('placeholder')) {
+                    const ancien = affichage.cloneNode(true);
+                    ancien.classList.add('tombe');
+                    zone.appendChild(ancien);
+                    ancien.animate([
+                        { transform: 'translateY(0) rotate(0deg)', opacity: 1 },
+                        { transform: 'translateY(180px) rotate(25deg)', opacity: 0 }
+                    ], { duration: 700, easing: 'ease-in' }).onfinish = () => ancien.remove();
+                }
+
+                // Le nouveau nom prend la place avec un effet d'impact
+                afficherNom(affichage, choix);
+                sonRemplacement();
+                affichage.animate([
+                    { transform: 'scale(1.35)', opacity: 0 },
+                    { transform: 'scale(1)', opacity: 1 }
+                ], { duration: 300, easing: 'ease-out' });
+                zone.closest('.ligne').animate([
+                    { transform: 'translateY(0)' },
+                    { transform: 'translateY(6px)' },
+                    { transform: 'translateY(-3px)' },
+                    { transform: 'translateY(0)' }
+                ], { duration: 250 });
+            };
+        }
+        // Met la case en rouge quand la durée dépasse 24 h par jour
+        document.getElementById('container').addEventListener('input', (e) => {
+            if (e.target.name && e.target.name.startsWith('h')) {
+                e.target.classList.toggle('invalide', Number(e.target.value) > 24);
+            }
+        });
+        const champNombre = document.getElementById('nbQuestions');
+        let listeGeneree = false;
+
+        function lignesActives() {
+            return document.querySelectorAll('#container .ligne:not(.sortie)');
+        }
+
+        function creerLigne() {
+            const q = document.createElement('div');
+            q.className = 'ligne';
+            q.innerHTML = `
+                <label class="champ"><span class="titre-appareil"></span>
+                    <div class="zone-nom">
+                        <select name="q">${optionsAppareils}</select>
+                        <div class="nom-affiche placeholder">${LIBELLE_VIDE}</div>
+                    </div>
+                </label>
+                <label class="champ"><span>Watts</span><input type="number" name="w" min="0"></label>
+                <label class="champ"><span>Durée par jour (h)</span><input type="number" name="h" min="0" step="0.1"></label>
+                <button type="button" class="supprimer" aria-label="Supprimer cet appareil" title="Supprimer">×</button>`;
+            document.getElementById('container').appendChild(q);
+            q.animate([
+                { opacity: 0, transform: 'translateY(-10px)' },
+                { opacity: 1, transform: 'translateY(0)' }
+            ], { duration: 250, easing: 'ease-out' });
+        }
+
+        // Animation de disparition puis retrait de la ligne
+        function retirerLigne(ligne) {
+            ligne.classList.add('sortie');
+            ligne.querySelector('.supprimer').disabled = true;
+            ligne.style.overflow = 'hidden';
+            ligne.animate([
+                { opacity: 1, transform: 'scale(1)', maxHeight: ligne.offsetHeight + 'px' },
+                { opacity: 0, transform: 'scale(0.9) translateX(30px)', maxHeight: 0, paddingTop: 0, paddingBottom: 0 }
+            ], { duration: 400, easing: 'ease-in', fill: 'forwards' }).onfinish = () => {
+                ligne.remove();
+                numeroterAppareils();
+            };
+        }
+
+        // Ajoute ou retire des lignes pour atteindre le nombre demandé
+        function synchroniserLignes() {
+            const nb = parseInt(champNombre.value, 10);
+            if (!Number.isInteger(nb) || nb < 1) return;
+            document.getElementById('resultat').textContent = '';
+
+            let lignes = Array.from(lignesActives());
+            while (lignes.length < nb) {
+                creerLigne();
+                lignes = Array.from(lignesActives());
+            }
+            // Les lignes en trop sont retirées par la fin de la liste
+            lignes.slice(nb).forEach(retirerLigne);
+            numeroterAppareils();
+        }
+
+        function genererappareil() {
+            listeGeneree = true;
+            synchroniserLignes();
+        }
+
+        // Une fois la liste générée, le nombre d'appareils se met à jour tout seul
+        champNombre.addEventListener('input', () => {
+            if (listeGeneree) synchroniserLignes();
+        });
+
+        function numeroterAppareils() {
+            lignesActives().forEach((ligne, index) => {
+                ligne.querySelector('.titre-appareil').textContent = `Appareil ${index + 1}`;
+            });
+        }
+
+        // Suppression d'une ligne avec la croix rouge
+        document.getElementById('container').addEventListener('click', (e) => {
+            const bouton = e.target.closest('.supprimer');
+            if (!bouton) return;
+            retirerLigne(bouton.closest('.ligne'));
+            numeroterAppareils();
+            champNombre.value = Math.max(lignesActives().length, 1);
+        });
+        function calculer() {
+        const lignes = lignesActives();
+        const resultat = document.getElementById('resultat');
         let total = 0;
 
-        for (let i = 1; i <= lignes.length; i++) {
-            const watts = Number(document.querySelector(`[name="w${i}"]`).value);
-            const heures = Number(document.querySelector(`[name="h${i}"]`).value);
+        for (const ligne of lignes) {
+            const watts = Number(ligne.querySelector('[name="w"]').value);
+            const heures = Number(ligne.querySelector('[name="h"]').value);
+            if (heures > 24) {
+                resultat.textContent = '';
+                return;
+            }
             total += watts * heures / 1000;
         }
 
@@ -68,12 +952,550 @@
         const mois = total * 30;
 
         document.getElementById('resultat').textContent =
-            `Consommation : ${total.toFixed(2)} kWh par jour, soit ${mois.toFixed(1)} kWh par mois. Coût : ${(mois * prix).toFixed(2)} € par mois.`;
+            `Nombre de kilowattheures sur le mois : ${mois.toFixed(1)} kWh (${total.toFixed(2)} kWh par jour). Coût : ${(mois * prix).toFixed(2)} € par mois.`;
+
+        if (mois >= SEUIL_SURCONSOMMATION) {
+            declencherAlerte();
+        }
+        }
+
+        // ---------- Musique de fond horrible et volume capricieux ----------
+        const VOLUME_MAX_MUSIQUE = 0.15;
+        const etiquetteVolume = document.getElementById('volume-etiquette');
+        let gainMusique = null;
+        let musiqueLancee = false;
+
+        function lancerMusique() {
+            if (musiqueLancee) return;
+            const ctx = obtenirAudio();
+            if (!ctx) return;
+            musiqueLancee = true;
+            gainMusique = ctx.createGain();
+            gainMusique.connect(ctx.destination);
+            appliquerVolume(ratioVolume);
+
+            // Bourdon désaccordé (triton + quinte fausse)
+            [110, 155.6, 164.5].forEach((f) => {
+                const osc = ctx.createOscillator();
+                osc.type = 'sawtooth';
+                osc.frequency.value = f;
+                const g = ctx.createGain();
+                g.gain.value = 0.25;
+                osc.connect(g).connect(gainMusique);
+                osc.start();
+            });
+
+            // Notes aléatoires, hors rythme, hors gamme
+            setInterval(() => {
+                const osc = ctx.createOscillator();
+                osc.type = Math.random() < 0.5 ? 'square' : 'sawtooth';
+                const debut = 200 + Math.random() * 1400;
+                osc.frequency.setValueAtTime(debut, ctx.currentTime);
+                osc.frequency.exponentialRampToValueAtTime(debut * (0.5 + Math.random() * 1.5), ctx.currentTime + 0.25);
+                const g = ctx.createGain();
+                g.gain.setValueAtTime(0.5, ctx.currentTime);
+                g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.3);
+                osc.connect(g).connect(gainMusique);
+                osc.start();
+                osc.stop(ctx.currentTime + 0.32);
+            }, 180 + Math.random() * 250);
+        }
+
+        // Plus la flèche est près du centre, plus le son est faible
+        function appliquerVolume(ratio) {
+            if (!gainMusique) return;
+            gainMusique.gain.value = ratio * VOLUME_MAX_MUSIQUE;
+        }
+
+        const cible = document.getElementById('cible-volume');
+        const fleche = document.getElementById('fleche-volume');
+        const arcCanvas = document.getElementById('arc-volume');
+        const volCanvas = document.getElementById('vol-vol');
+        const arcCtx = arcCanvas.getContext('2d');
+        const volCtx = volCanvas.getContext('2d');
+        let ratioVolume = 1;
+        let traction = null;
+        let flecheEnVol = false;
+        const TRACTION_MAX = 90;
+        const GRAVITE = 0.25;
+
+        function centreArc() {
+            const r = arcCanvas.getBoundingClientRect();
+            return { x: r.left + r.width * 0.55, y: r.top + r.height / 2 };
+        }
+
+        function dessinerArc() {
+            const w = arcCanvas.width;
+            const h = arcCanvas.height;
+            arcCtx.clearRect(0, 0, w, h);
+            const bx = w * 0.55;
+            const haut = { x: bx, y: 14 };
+            const bas = { x: bx, y: h - 14 };
+            const poignee = { x: bx + 18, y: h / 2 };
+            // La corde suit le doigt pendant la traction
+            const corde = traction ? { x: bx - traction.dx, y: h / 2 - traction.dy } : { x: bx, y: h / 2 };
+
+            arcCtx.lineWidth = 6;
+            arcCtx.lineCap = 'round';
+            arcCtx.strokeStyle = '#6d4c41';
+            arcCtx.beginPath();
+            arcCtx.moveTo(haut.x, haut.y);
+            arcCtx.quadraticCurveTo(poignee.x + 30, h / 2, bas.x, bas.y);
+            arcCtx.stroke();
+
+            arcCtx.lineWidth = 2;
+            arcCtx.strokeStyle = '#222';
+            arcCtx.beginPath();
+            arcCtx.moveTo(haut.x, haut.y);
+            arcCtx.lineTo(corde.x, corde.y);
+            arcCtx.lineTo(bas.x, bas.y);
+            arcCtx.stroke();
+
+            if (traction) {
+                dessinerFleche(arcCtx, corde.x, corde.y, Math.atan2(traction.dy, traction.dx), 40);
+            }
+        }
+
+        // Dessine une flèche dont la queue est en (x, y) et qui pointe dans la direction dir
+        function dessinerFleche(c, x, y, dir, longueur) {
+            c.save();
+            c.translate(x, y);
+            c.rotate(dir);
+            c.strokeStyle = '#333';
+            c.fillStyle = '#b71c1c';
+            c.lineWidth = 2;
+            c.beginPath();
+            c.moveTo(0, 0);
+            c.lineTo(longueur, 0);
+            c.stroke();
+            c.beginPath();
+            c.moveTo(longueur + 8, 0);
+            c.lineTo(longueur, -4);
+            c.lineTo(longueur, 4);
+            c.closePath();
+            c.fill();
+            c.restore();
+        }
+
+        function tirer(dx, dy) {
+            const k = 0.25;
+            const origine = centreArc();
+            let x = origine.x;
+            let y = origine.y;
+            let vx = dx * k;
+            let vy = dy * k;
+            flecheEnVol = true;
+            volCanvas.width = window.innerWidth;
+            volCanvas.height = window.innerHeight;
+            const r = cible.getBoundingClientRect();
+            const cx = r.left + r.width / 2;
+            const cy = r.top + r.height / 2;
+            const rayon = r.width / 2;
+
+            const image = () => {
+                vy += GRAVITE;
+                x += vx;
+                y += vy;
+                volCtx.clearRect(0, 0, volCanvas.width, volCanvas.height);
+
+                const distance = Math.abs(y - cy);
+                // La flèche se plante quand elle atteint le plan de la cible
+                if (x >= cx && vx > 0) {
+                    if (distance <= rayon) atterrir(cx, y, distance / rayon, true);
+                    else atterrir(x, y, null, false);
+                    return;
+                }
+                if (x > volCanvas.width + 50 || y > volCanvas.height || x < -50) {
+                    atterrir(x, y, null, false);
+                    return;
+                }
+                dessinerFleche(volCtx, x, y, Math.atan2(vy, vx), 40);
+                requestAnimationFrame(image);
+            };
+            requestAnimationFrame(image);
+        }
+
+        function atterrir(x, y, ratio, touche) {
+            flecheEnVol = false;
+            volCtx.clearRect(0, 0, volCanvas.width, volCanvas.height);
+            if (!touche) {
+                etiquetteVolume.textContent = '🏹 Raté ! Volume inchangé : ' + Math.round(ratioVolume * 1000) + ' %';
+                return;
+            }
+            ratioVolume = ratio;
+            const r = cible.getBoundingClientRect();
+            fleche.style.left = x - r.left + 'px';
+            fleche.style.top = y - r.top + 'px';
+            fleche.hidden = false;
+            appliquerVolume(ratioVolume);
+            etiquetteVolume.textContent = `🏹 Volume : ${Math.round(ratioVolume * 1000)} %`;
+        }
+
+        arcCanvas.addEventListener('pointerdown', (e) => {
+            if (flecheEnVol) return;
+            arcCanvas.setPointerCapture(e.pointerId);
+            traction = { dx: 0, dy: 0 };
+            dessinerArc();
+        });
+
+        arcCanvas.addEventListener('pointermove', (e) => {
+            if (!traction) return;
+            const r = arcCanvas.getBoundingClientRect();
+            const c = centreArc();
+            // Seule la traction vers l'arrière (à gauche) compte
+            let dx = Math.max(0, c.x - e.clientX);
+            let dy = c.y - e.clientY;
+            const longueur = Math.hypot(dx, dy);
+            if (longueur > TRACTION_MAX) {
+                dx = (dx / longueur) * TRACTION_MAX;
+                dy = (dy / longueur) * TRACTION_MAX;
+            }
+            traction = { dx, dy };
+            dessinerArc();
+        });
+
+        function relacherArc() {
+            if (!traction) return;
+            const { dx, dy } = traction;
+            traction = null;
+            dessinerArc();
+            if (dx > 8) tirer(dx, dy);
+        }
+
+        arcCanvas.addEventListener('pointerup', relacherArc);
+        arcCanvas.addEventListener('pointercancel', relacherArc);
+        dessinerArc();
+
+        ['pointerdown', 'keydown'].forEach((evt) => document.addEventListener(evt, lancerMusique, { once: true }));
+
+        // ---------- Paiement en ligne (simulation, rien n'est envoyé) ----------
+        const modalPaiement = document.getElementById('paiement-modal');
+        const formPaiement = document.getElementById('form-paiement');
+        const erreurPaiement = document.getElementById('erreur-paiement');
+
+        const btnAbo = document.querySelector('.btn-abonnement');
+        const croixAbo = btnAbo.querySelector('.abo-croix');
+        let aboTimerDebut = null;
+        let aboTimerMouvement = null;
+        let aboBloque = false;
+
+        function deplacerCroixAbo() {
+            const t = croixAbo.offsetWidth || 56;
+            croixAbo.style.right = 'auto';
+            croixAbo.style.left = Math.random() * (window.innerWidth - t) + 'px';
+            croixAbo.style.top = Math.random() * (window.innerHeight - t) + 'px';
+        }
+
+        function entrerPleinEcranAbo() {
+            if (aboBloque || btnAbo.classList.contains('plein-ecran')) return;
+            btnAbo.classList.add('plein-ecran');
+            croixAbo.style.left = '';
+            croixAbo.style.top = '';
+            croixAbo.style.right = '';
+            aboTimerDebut = setTimeout(() => {
+                deplacerCroixAbo();
+                aboTimerMouvement = setInterval(deplacerCroixAbo, 450);
+            }, 1000);
+        }
+
+        function quitterAbo(e) {
+            e.stopPropagation();
+            clearTimeout(aboTimerDebut);
+            clearInterval(aboTimerMouvement);
+            btnAbo.classList.remove('plein-ecran');
+            aboBloque = true;
+            setTimeout(() => { aboBloque = false; }, 1500);
+        }
+
+        btnAbo.addEventListener('mouseenter', entrerPleinEcranAbo);
+
+        function ouvrirPaiement() {
+            clearTimeout(aboTimerDebut);
+            clearInterval(aboTimerMouvement);
+            btnAbo.classList.remove('plein-ecran');
+            aboBloque = true;
+            setTimeout(() => { aboBloque = false; }, 1500);
+            document.getElementById('paiement').classList.remove('valide');
+            erreurPaiement.textContent = '';
+            modalPaiement.classList.add('actif');
+            formPaiement.elements.nom.focus();
+        }
+
+        function fermerPaiement() {
+            modalPaiement.classList.remove('actif');
+            formPaiement.reset();
+        }
+
+        modalPaiement.addEventListener('click', (e) => {
+            if (e.target === modalPaiement) fermerPaiement();
+        });
+
+        // Mise en forme à la saisie : numéro par groupes de 4, date MM/AA, chiffres seuls
+        formPaiement.elements.carte.addEventListener('input', (e) => {
+            const chiffres = e.target.value.replace(/\D/g, '').slice(0, 19);
+            e.target.value = chiffres.replace(/(.{4})/g, '$1 ').trim();
+        });
+        formPaiement.elements.expiration.addEventListener('input', (e) => {
+            const chiffres = e.target.value.replace(/\D/g, '').slice(0, 4);
+            e.target.value = chiffres.length > 2 ? `${chiffres.slice(0, 2)}/${chiffres.slice(2)}` : chiffres;
+        });
+        formPaiement.elements.cvc.addEventListener('input', (e) => {
+            e.target.value = e.target.value.replace(/\D/g, '').slice(0, 4);
+        });
+
+        // Algorithme de Luhn : contrôle de validité du numéro de carte
+        function luhnValide(numero) {
+            let somme = 0;
+            let double = false;
+            for (let i = numero.length - 1; i >= 0; i--) {
+                let n = Number(numero[i]);
+                if (double) {
+                    n *= 2;
+                    if (n > 9) n -= 9;
+                }
+                somme += n;
+                double = !double;
+            }
+            return somme % 10 === 0;
+        }
+
+        function verifierPaiement(f) {
+            const v = (nom) => f.elements[nom].value.trim();
+            if (!v('nom') || !v('titulaire') || !v('adresse') || !v('ville')) return 'Veuillez remplir tous les champs.';
+            if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v('email'))) return 'Adresse e-mail invalide.';
+
+            const numero = v('carte').replace(/\s/g, '');
+            if (numero.length < 13 || !luhnValide(numero)) return 'Numéro de carte invalide.';
+
+            const exp = v('expiration').match(/^(\d{2})\/(\d{2})$/);
+            if (!exp || Number(exp[1]) < 1 || Number(exp[1]) > 12) return "Date d'expiration invalide (MM/AA).";
+            const finMois = new Date(2000 + Number(exp[2]), Number(exp[1]), 1);
+            if (finMois <= new Date()) return 'Cette carte est expirée.';
+
+            if (!/^\d{3,4}$/.test(v('cvc'))) return 'Cryptogramme (CVC) invalide.';
+            if (v('cp').length < 4) return 'Code postal invalide.';
+            if (!f.elements.cgv.checked) return 'Vous devez accepter les conditions générales de vente.';
+            return '';
+        }
+
+        formPaiement.addEventListener('submit', (e) => {
+            e.preventDefault();
+            const erreur = verifierPaiement(formPaiement);
+            erreurPaiement.textContent = erreur;
+            if (erreur) return;
+            formPaiement.reset();
+            document.getElementById('paiement').classList.add('valide');
+        });
+
+        // ---------- Vidéo du bouton « Clique ici » ----------
+        const ID_VIDEO = 'xvFZjo5PgG0';
+        // Vidéo locale (à placer à côté de la page) ; sinon on retombe sur YouTube
+        const VIDEO_LOCALE = 'video.mp4';
+
+        function ouvrirVideoYoutube() {
+            // YouTube refuse l'intégration depuis un fichier local (file://) : on propose alors un lien vers la vidéo
+            if (location.protocol === 'file:') {
+                document.getElementById('video-cadre').innerHTML =
+                    `<a class="lien-video" href="https://www.youtube.com/watch?v=${ID_VIDEO}" target="_blank" rel="noopener">▶ Ouvrir la vidéo sur YouTube</a>`;
+                document.getElementById('video-modal').classList.add('actif');
+                return;
+            }
+            document.getElementById('video-cadre').innerHTML =
+                `<iframe src="https://www.youtube.com/embed/${ID_VIDEO}?autoplay=1&rel=0&playsinline=1" title="Vidéo" referrerpolicy="strict-origin-when-cross-origin" allow="autoplay; encrypted-media; fullscreen" allowfullscreen></iframe>`;
+            document.getElementById('video-modal').classList.add('actif');
+        }
+
+        function ouvrirVideo() {
+            const cadre = document.getElementById('video-cadre');
+            const modal = document.getElementById('video-modal');
+            const video = document.createElement('video');
+            video.src = VIDEO_LOCALE;
+            video.controls = true;
+            video.autoplay = true;
+            video.playsInline = true;
+            video.onerror = () => {
+                cadre.innerHTML = '';
+                ouvrirVideoYoutube();
+            };
+            cadre.innerHTML = '';
+            cadre.appendChild(video);
+            modal.classList.add('actif');
+            // Plein écran direct (autorisé car déclenché par un clic)
+            if (modal.requestFullscreen) modal.requestFullscreen().catch(() => {});
+        }
+
+        function fermerVideo() {
+            document.getElementById('video-cadre').innerHTML = '';
+            document.getElementById('video-modal').classList.remove('actif');
+            if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+        }
+
+        // Quitter le plein écran (Échap) ferme aussi la vidéo
+        document.addEventListener('fullscreenchange', () => {
+            if (!document.fullscreenElement) fermerVideo();
+        });
+
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape') fermerVideo();
+        });
+
+        // ---------- Alerte surconsommation ----------
+        const SEUIL_SURCONSOMMATION = 800; // kWh par mois
+        let audioCtx = null;
+        let sireneTimer = null;
+        let sireneOsc = null;
+        let animationId = null;
+        let timeouts = [];
+
+        function planifier(fn, delai) {
+            timeouts.push(setTimeout(fn, delai));
+        }
+
+        function bruitExplosion() {
+            const duree = 1.6;
+            const buffer = audioCtx.createBuffer(1, audioCtx.sampleRate * duree, audioCtx.sampleRate);
+            const data = buffer.getChannelData(0);
+            for (let i = 0; i < data.length; i++) {
+                data[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / data.length, 2);
+            }
+            const bruit = audioCtx.createBufferSource();
+            bruit.buffer = buffer;
+            const filtre = audioCtx.createBiquadFilter();
+            filtre.type = 'lowpass';
+            filtre.frequency.setValueAtTime(2500, audioCtx.currentTime);
+            filtre.frequency.exponentialRampToValueAtTime(80, audioCtx.currentTime + duree);
+            const gain = audioCtx.createGain();
+            gain.gain.value = 1;
+            bruit.connect(filtre).connect(gain).connect(audioCtx.destination);
+            bruit.start();
+
+            const grave = audioCtx.createOscillator();
+            const gGrave = audioCtx.createGain();
+            grave.frequency.setValueAtTime(140, audioCtx.currentTime);
+            grave.frequency.exponentialRampToValueAtTime(30, audioCtx.currentTime + 0.8);
+            gGrave.gain.setValueAtTime(1, audioCtx.currentTime);
+            gGrave.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.9);
+            grave.connect(gGrave).connect(audioCtx.destination);
+            grave.start();
+            grave.stop(audioCtx.currentTime + 1);
+        }
+
+        function demarrerSirene() {
+            sireneOsc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            sireneOsc.type = 'square';
+            gain.gain.value = 0.15;
+            sireneOsc.connect(gain).connect(audioCtx.destination);
+            sireneOsc.start();
+            let haut = false;
+            const alterner = () => {
+                sireneOsc.frequency.setTargetAtTime(haut ? 960 : 640, audioCtx.currentTime, 0.05);
+                haut = !haut;
+            };
+            alterner();
+            sireneTimer = setInterval(alterner, 450);
+        }
+
+        function arreterSirene() {
+            clearInterval(sireneTimer);
+            if (sireneOsc) {
+                try { sireneOsc.stop(); } catch (e) { /* déjà arrêté */ }
+                sireneOsc = null;
+            }
+        }
+
+        function lancerParticules(x, y) {
+            const canvas = document.getElementById('explosion');
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+            const ctx = canvas.getContext('2d');
+            const couleurs = ['#ff1e00', '#ff7a00', '#ffd000', '#fff2a8', '#ffffff'];
+            const particules = Array.from({ length: 220 }, () => {
+                const angle = Math.random() * Math.PI * 2;
+                const vitesse = 2 + Math.random() * 14;
+                return {
+                    x, y,
+                    vx: Math.cos(angle) * vitesse,
+                    vy: Math.sin(angle) * vitesse - 2,
+                    r: 2 + Math.random() * 6,
+                    vie: 1,
+                    couleur: couleurs[Math.floor(Math.random() * couleurs.length)]
+                };
+            });
+
+            const dessiner = () => {
+                ctx.clearRect(0, 0, canvas.width, canvas.height);
+                let vivantes = 0;
+                for (const p of particules) {
+                    if (p.vie <= 0) continue;
+                    vivantes++;
+                    p.x += p.vx;
+                    p.y += p.vy;
+                    p.vy += 0.25;
+                    p.vx *= 0.985;
+                    p.vie -= 0.012;
+                    ctx.globalAlpha = Math.max(p.vie, 0);
+                    ctx.fillStyle = p.couleur;
+                    ctx.beginPath();
+                    ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+                ctx.globalAlpha = 1;
+                if (vivantes > 0) {
+                    animationId = requestAnimationFrame(dessiner);
+                }
+            };
+            dessiner();
+        }
+
+        function declencherAlerte() {
+            fermerAlarme();
+            const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+            if (AudioContextClass) {
+                audioCtx = audioCtx || new AudioContextClass();
+                audioCtx.resume();
+            }
+
+            // L'explosion apparaît au centre du texte des kWh (visible à l'écran)
+            const resultat = document.getElementById('resultat');
+            resultat.scrollIntoView({ block: 'center' });
+            const zone = resultat.getBoundingClientRect();
+            const x = zone.left + zone.width / 2;
+            const y = zone.top + zone.height / 2;
+
+            const boom = document.createElement('div');
+            boom.className = 'boom';
+            boom.textContent = '💥';
+            boom.style.left = x + 'px';
+            boom.style.top = y + 'px';
+            document.body.appendChild(boom);
+            planifier(() => boom.remove(), 1500);
+
+            lancerParticules(x, y);
+            document.querySelector('.page').classList.add('tremble');
+            if (audioCtx) bruitExplosion();
+            if (navigator.vibrate) navigator.vibrate([300, 100, 300, 100, 600]);
+
+            // Fin de l'animation : écran rouge, alarme et sirène
+            planifier(() => {
+                document.querySelector('.page').classList.remove('tremble');
+                document.getElementById('alarme').classList.add('actif');
+                if (audioCtx) demarrerSirene();
+            }, 1800);
+        }
+
+        function fermerAlarme() {
+            timeouts.forEach(clearTimeout);
+            timeouts = [];
+            cancelAnimationFrame(animationId);
+            arreterSirene();
+            document.querySelector('.page').classList.remove('tremble');
+            document.getElementById('alarme').classList.remove('actif');
+            document.querySelectorAll('.boom').forEach((el) => el.remove());
+            const canvas = document.getElementById('explosion');
+            canvas.getContext('2d').clearRect(0, 0, canvas.width, canvas.height);
         }
         </script>
-
-</h1>
-<img src="https://www.mapetiteenergie.com/wp-content/uploads/2020/06/mint-energie-fournisseur.png" alt="Petite image" class="mon-image"/>
 
 
 </body>
